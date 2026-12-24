@@ -117,6 +117,7 @@ def sync_trades(grouped_trades):
             existing_pages[block["child_page"]["title"]] = block["id"]
     page_id = None
     new_trade_logged=False
+    screenshot_error = None
 
     for trade_date in grouped_trades:
         if trade_date not in existing_pages:
@@ -189,8 +190,13 @@ def sync_trades(grouped_trades):
                 now = datetime.now()
                 formatted_string = now.strftime("%Y-%m-%d_%H-%M-%S")
 
-                take_screenshot(formatted_string)
-                add_screenshot_to_trade(f"{formatted_string}.png",page_id)
+                # A failed screenshot shouldn't stop the trade from being logged
+                try:
+                    take_screenshot(formatted_string)
+                    add_screenshot_to_trade(f"{formatted_string}.png",page_id)
+                except Exception as e:
+                    screenshot_error = str(e).splitlines()[0] if str(e) else type(e).__name__
+                    print(f"Screenshot failed: {e}")
                 new_trade_logged = True
 
         if blocks:
@@ -200,8 +206,11 @@ def sync_trades(grouped_trades):
                 json={"children": blocks}
             )
     if new_trade_logged:
+        message = "Trade successfully Logged 😀"
+        if screenshot_error:
+            message = f"Trade logged, but screenshot failed: {screenshot_error}"
         requests.post(os.getenv("NTFY_LINK"),
-                      data="Trade successfully Logged 😀".encode(encoding='utf-8'))
+                      data=message.encode(encoding='utf-8'))
 
 
 

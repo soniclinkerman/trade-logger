@@ -4,3 +4,4 @@
 .claude
 __pycache__
 .git
+state.json
